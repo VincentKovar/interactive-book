@@ -1,0 +1,6 @@
+{
+  "name": "Interactive Animated Book",
+  "description": "Lightweight, mobile-first animated page-turn book built with vanilla JavaScript and CSS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

@@ -1,0 +1,608 @@
+/* ==========================================================================
+   FLIPBOOK ENGINE STYLESHEET (Pure Vanilla CSS)
+   Optimized for 60/120fps mobile hardware compositing (iOS Safari, Chrome,
+   Android WebView). Only `transform` and `opacity` are animated during turns.
+   ========================================================================== */
+
+:root {
+  --fb-bg-desk: #1c1a18;
+  --fb-paper-ivory: #f4efe4;
+  --fb-paper-cover: #eae2d3;
+  --fb-paper-endleaf: #eae2d3;
+  --fb-paper-edge: #dcd3c1;
+  --fb-ink-primary: #1f1c18;
+  --fb-ink-muted: #70685d;
+  --fb-spine-shadow: rgba(24, 19, 14, 0.16);
+
+  /* Page proportions (classic paperback / mystery volume ratio ~ 2 : 3) */
+  --fb-aspect: 0.6667;
+  --fb-page-radius: 3px 10px 10px 3px;
+  --fb-page-radius-left: 10px 3px 3px 10px;
+}
+
+/* Stage wrapper: centers the book cleanly inside available viewport */
+.fb-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 48%, #2a2622 0%, #1b1917 75%);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overflow: hidden;
+}
+
+/* Book shell sized dynamically by JS to guarantee exact aspect ratio */
+.fb-book {
+  position: relative;
+  width: var(--fb-book-w, 340px);
+  height: var(--fb-book-h, 510px);
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Soft ambient drop shadow beneath the entire physical volume (no CSS filter blur) */
+.fb-book-shadow {
+  position: absolute;
+  top: 6px;
+  right: -4px;
+  bottom: -18px;
+  left: -4px;
+  border-radius: 14px;
+  background: radial-gradient(
+    ellipse at 50% 54%,
+    rgba(0, 0, 0, 0.52) 0%,
+    rgba(0, 0, 0, 0.22) 58%,
+    transparent 82%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ==========================================================================
+   PAPER STACK EDGES (Subtle visual depth for remaining pages)
+   ========================================================================== */
+.fb-stack-right,
+.fb-stack-left {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.fb-stack-right {
+  right: -5px;
+  width: 7px;
+  border-radius: 0 5px 5px 0;
+  background: repeating-linear-gradient(
+    to right,
+    #d6cfbf 0px,
+    #f2ede2 1px,
+    #cfc7b5 2px
+  );
+  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.35);
+}
+
+.fb-stack-left {
+  left: -5px;
+  width: 7px;
+  border-radius: 5px 0 0 5px;
+  background: repeating-linear-gradient(
+    to left,
+    #d6cfbf 0px,
+    #f2ede2 1px,
+    #cfc7b5 2px
+  );
+  box-shadow: -2px 0 6px rgba(0, 0, 0, 0.35);
+}
+
+/* ==========================================================================
+   STATIC PAGE SLOTS & PAPER SURFACES
+   ========================================================================== */
+.fb-slot {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  height: 100%;
+  width: var(--fb-slot-w, 100%);
+  z-index: 2;
+  border-radius: 3px 10px 10px 3px;
+  overflow: hidden;
+}
+
+.fb-slot--single {
+  left: 0;
+}
+
+.fb-slot--left {
+  left: 0;
+  border-radius: 10px 3px 3px 10px;
+}
+
+.fb-slot--right {
+  right: 0;
+  border-radius: 3px 10px 10px 3px;
+}
+
+/* Individual page card */
+.fb-page {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background-color: #f4efe4;
+  background-color: var(--fb-paper-ivory, #f4efe4);
+  color: #1f1c18;
+  color: var(--fb-ink-primary, #1f1c18);
+  overflow: hidden;
+  border-radius: 3px 10px 10px 3px;
+  box-shadow:
+    inset 0 0 0 1px rgba(72, 60, 44, 0.14),
+    inset 18px 0 28px -18px rgba(24, 19, 14, 0.16),
+    0 2px 10px rgba(0, 0, 0, 0.16);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.fb-page--left-side {
+  border-radius: 10px 3px 3px 10px;
+  box-shadow:
+    inset 0 0 0 1px rgba(72, 60, 44, 0.14),
+    inset -18px 0 28px -18px rgba(24, 19, 14, 0.16),
+    0 2px 10px rgba(0, 0, 0, 0.16);
+}
+
+/* Lightweight paper warmth & subtle lighting sheen (compositor-safe, no blend-mode) */
+.fb-page::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 30% 25%,
+    rgba(255, 253, 248, 0.45) 0%,
+    rgba(247, 243, 234, 0) 60%,
+    rgba(130, 110, 82, 0.05) 100%
+  );
+}
+
+.fb-page::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0) 42%,
+    rgba(50, 40, 28, 0.04) 100%
+  );
+}
+
+/* Spine gutter highlight near the binding edge */
+.fb-spine-crease {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 24px;
+  pointer-events: none;
+  background: linear-gradient(
+    to right,
+    rgba(30, 24, 18, 0.14) 0%,
+    rgba(30, 24, 18, 0.04) 38%,
+    rgba(255, 255, 255, 0.18) 65%,
+    transparent 100%
+  );
+  z-index: 3;
+}
+
+.fb-page--left-side .fb-spine-crease {
+  left: auto;
+  right: 0;
+  background: linear-gradient(
+    to left,
+    rgba(30, 24, 18, 0.16) 0%,
+    rgba(30, 24, 18, 0.04) 38%,
+    rgba(255, 255, 255, 0.14) 65%,
+    transparent 100%
+  );
+}
+
+/* Cover & Endleaf subtle archival cardstock distinction */
+.fb-page[data-kind='cover'] {
+  background-color: #eae2d3;
+  background-color: var(--fb-paper-cover, #eae2d3);
+}
+
+.fb-page[data-kind='endleaf'] {
+  background-color: #eae2d3;
+  background-color: var(--fb-paper-endleaf, #eae2d3);
+}
+
+/* Page inner safe area where future interactive content mounts */
+.fb-page-body {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(20px, 5vw, 36px);
+}
+
+.fb-cover-frame {
+  flex: 1;
+  border: 1px solid rgba(31, 28, 24, 0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+}
+
+.fb-cover-title {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(1.85rem, 4.8vw, 2.75rem);
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: #1f1c18;
+  color: var(--fb-ink-primary, #1f1c18);
+  line-height: 1.15;
+}
+
+.fb-cover-rule {
+  width: 36px;
+  height: 1px;
+  background: rgba(31, 28, 24, 0.25);
+  margin: 14px 0;
+}
+
+.fb-cover-subtitle {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #787166;
+  color: var(--fb-ink-muted, #787166);
+}
+
+.fb-cover-hint {
+  position: absolute;
+  bottom: 48px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 0.75rem;
+  color: #787166;
+  color: var(--fb-ink-muted, #787166);
+  opacity: 0.85;
+  transition: opacity 350ms ease;
+  pointer-events: none;
+}
+
+.fb-cover-hint.is-hidden {
+  opacity: 0;
+}
+
+/* Quiet editorial folio number at outer bottom edge */
+.fb-page-footer {
+  position: relative;
+  z-index: 2;
+  padding: 0 clamp(20px, 5vw, 34px) clamp(14px, 3vw, 22px);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+.fb-page--left-side .fb-page-footer {
+  justify-content: flex-start;
+}
+
+.fb-folio {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  color: rgba(31, 28, 24, 0.48);
+}
+
+/* ==========================================================================
+   3D TURNING SHEET & DYNAMIC SHADOW / CURL LAYERS
+   ========================================================================== */
+
+/* Underlying shadow cast by the turning page onto the revealed page below */
+.fb-under-shadow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 12;
+  opacity: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    to right,
+    rgba(18, 14, 10, 0.34) 0%,
+    rgba(18, 14, 10, 0.14) 32%,
+    rgba(18, 14, 10, 0.03) 65%,
+    transparent 100%
+  );
+}
+
+.fb-under-shadow--left {
+  background: linear-gradient(
+    to left,
+    rgba(18, 14, 10, 0.34) 0%,
+    rgba(18, 14, 10, 0.14) 32%,
+    rgba(18, 14, 10, 0.03) 65%,
+    transparent 100%
+  );
+}
+
+/* Isolated 3D perspective stage active only while a page is turning */
+.fb-turn-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  perspective: 2200px;
+  -webkit-perspective: 2200px;
+  perspective-origin: 50% 50%;
+  pointer-events: none;
+  z-index: 30;
+  display: none;
+}
+
+.fb-turn-stage.is-active {
+  display: block;
+}
+
+.fb-book:not(.is-spread) .fb-turn-stage {
+  perspective-origin: 20% 50%;
+}
+
+/* Turning 3D leaf container (hinged at the spine) */
+.fb-turn-leaf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  height: 100%;
+  width: var(--fb-slot-w, 100%);
+  left: 0;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transform-origin: 0% 50%;
+  -webkit-transform-origin: 0% 50%;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* In 2-page spread mode, the turning leaf sits on the right half and hinges on its left (center spine) */
+.fb-book.is-spread .fb-turn-leaf {
+  left: 50%;
+}
+
+.fb-turn-face {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transform-style: flat;
+  overflow: hidden;
+  border-radius: 3px 10px 10px 3px;
+}
+
+.fb-turn-face--front {
+  transform: rotateY(0deg) translateZ(0.5px);
+}
+
+.fb-turn-face--back {
+  transform: rotateY(180deg) translateZ(0.5px);
+  border-radius: 10px 3px 3px 10px;
+}
+
+/* Moving curl highlight + bend shade across the turning sheet */
+.fb-curl-sheen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 20;
+  opacity: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(22, 18, 12, 0.16) 0%,
+    rgba(255, 252, 245, 0.32) 18%,
+    rgba(22, 18, 12, 0.08) 42%,
+    transparent 78%
+  );
+}
+
+.fb-turn-face--back .fb-curl-sheen {
+  background: linear-gradient(
+    270deg,
+    rgba(22, 18, 12, 0.16) 0%,
+    rgba(255, 252, 245, 0.28) 18%,
+    rgba(22, 18, 12, 0.08) 42%,
+    transparent 78%
+  );
+}
+
+/* Outer edge drop shadow on the turning page while airborne */
+.fb-leaf-edge-shadow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -18px;
+  width: 18px;
+  pointer-events: none;
+  background: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0.22),
+    transparent
+  );
+  opacity: 0;
+}
+
+/* ==========================================================================
+   MOBILE SINGLE-PAGE DIAGONAL CORNER-PEEL ENGINE
+   ========================================================================== */
+.fb-peel-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 25;
+  display: none;
+}
+
+.fb-peel-stage.is-active {
+  display: block;
+}
+
+/* Front page clipped to the unpeeled region */
+.fb-peel-front {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 3px 10px 10px 3px;
+  z-index: 2;
+  will-change: clip-path;
+}
+
+/* Shadow cast onto the newly exposed next page along the diagonal crease */
+.fb-peel-under-shadow-wrap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 3px 10px 10px 3px;
+  z-index: 1;
+}
+
+.fb-peel-fold-band {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2200px;
+  height: 2200px;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+}
+
+/* Cast shadow onto the exposed underlying page (< 50% side of normal n) */
+.fb-peel-fold-band--under {
+  background: linear-gradient(
+    to right,
+    transparent 42.5%,
+    rgba(16, 12, 8, 0.04) 45.5%,
+    rgba(16, 12, 8, 0.16) 48.2%,
+    rgba(16, 12, 8, 0.34) 50%,
+    transparent 50.2%
+  );
+}
+
+/* Soft shadow cast onto the flat front page beneath the lifted flap (> 50% side) */
+.fb-peel-fold-band--front {
+  background: linear-gradient(
+    to right,
+    transparent 49.8%,
+    rgba(18, 14, 10, 0.22) 50%,
+    rgba(18, 14, 10, 0.08) 52.2%,
+    rgba(18, 14, 10, 0.02) 54.5%,
+    transparent 57%
+  );
+}
+
+/* Curled-over back flap (reflected across the fold line via CSS matrix) */
+.fb-peel-back {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 0 0;
+  pointer-events: none;
+  z-index: 4;
+  overflow: hidden;
+  background-color: #ebe3d3;
+  border-radius: 3px 10px 10px 3px;
+  box-shadow: inset 0 0 0 1px rgba(72, 60, 44, 0.14);
+  will-change: clip-path, transform, opacity;
+}
+
+/* Paper curl specular highlight + crease shade on the curled underside (< 50% before reflection) */
+.fb-peel-fold-band--back {
+  background: linear-gradient(
+    to right,
+    transparent 36%,
+    rgba(30, 24, 18, 0.05) 43%,
+    rgba(245, 238, 224, 0.15) 46.5%,
+    rgba(255, 253, 248, 0.62) 48.6%,
+    rgba(24, 18, 12, 0.22) 50%,
+    transparent 50.2%
+  );
+}
+
+/* Subtle resting corner curl cue on hover (desktop) */
+.fb-corner-cue {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 44px;
+  height: 44px;
+  pointer-events: none;
+  z-index: 10;
+  background: linear-gradient(
+    315deg,
+    rgba(0, 0, 0, 0.08) 0%,
+    rgba(255, 255, 255, 0.42) 26%,
+    transparent 52%
+  );
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+@media (hover: hover) {
+  .fb-book:hover .fb-corner-cue {
+    opacity: 0.9;
+  }
+}
+
+/* ==========================================================================
+   ACCESSIBILITY: REDUCED MOTION
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .fb-book {
+    transition: none;
+  }
+}
